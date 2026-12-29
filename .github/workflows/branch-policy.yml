@@ -1,0 +1,30 @@
+name: Branch policy
+
+# "edited" is necessary: a person can change the target branch of an open pull request.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # The ruleset of main needs the name of this job. Do not change it without the ruleset.
+  source-branch:
+    name: Only dev into main
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Only dev can go into main
+        env:
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          if [ "$BASE" = main ] && { [ "$HEAD" != dev ] || [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]; }; then
+            echo "::error::Only the branch dev of this repository can go into main."
+            exit 1
+          fi
