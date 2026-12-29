@@ -172,7 +172,11 @@ jobs:
           "earlier" has the "id" of each finding in .ai-review.threads.json, or it is [] if that file has none.
           PROMPT
           opencode run --standalone --format json --model "$OPENCODE_MODEL" \
-            "$(cat "$RUNNER_TEMP/prompt.txt")" </dev/null > "$RUNNER_TEMP/review.jsonl"
+            "$(cat "$RUNNER_TEMP/prompt.txt")" </dev/null > "$RUNNER_TEMP/review.jsonl" || {
+            echo "::error::OpenCode stopped with an error."
+            jq -c 'select(.type == "error" or .type == "retry") | .error | {type, status, message}' "$RUNNER_TEMP/review.jsonl"
+            exit 1
+          }
           jq -rs '
             (map(select(.type == "step_finish")) | last) as $end
             | if $end == null or $end.part.reason != "stop"
